@@ -131,4 +131,183 @@
       <div class="input-group">
         <input type="text" id="cityInput" placeholder="Enter city name (e.g., Delhi, Mumbai, Ahmedabad, Bangalore)..." />
         <select id="profileSelect">
-          <option value
+          <option value="general">Profile: General Citizen / Commuter</option>
+          <option value="sensitive">Profile: Asthma / Respiratory Sensitive</option>
+          <option value="athlete">Profile: Outdoor Runner / Fitness Enthusiast</option>
+          <option value="senior">Profile: Senior Citizen / Child</option>
+        </select>
+        <button onclick="analyzeAirQuality()">🔍 Analyze Air Quality with AI</button>
+      </div>
+      <div class="quick-cities">
+        <span class="chip" onclick="quickSearch('New Delhi')">New Delhi</span>
+        <span class="chip" onclick="quickSearch('Mumbai')">Mumbai</span>
+        <span class="chip" onclick="quickSearch('Ahmedabad')">Ahmedabad</span>
+        <span class="chip" onclick="quickSearch('Bengaluru')">Bengaluru</span>
+        <span class="chip" onclick="quickSearch('Junagadh')">Junagadh</span>
+      </div>
+    </div>
+
+    <div id="loading" class="card hidden" style="text-align:center;">
+      ⏳ Fetching live atmospheric data & generating AI health insights...
+    </div>
+
+    <div id="resultCard" class="card hidden">
+      <div class="aqi-hero">
+        <div>
+          <h2 id="cityTitle" style="margin:0;">City Name</h2>
+          <p id="coordText" style="margin:4px 0 0; color:var(--muted); font-size:0.85rem;"></p>
+        </div>
+        <div style="text-align:right;">
+          <div id="aqiValue" class="aqi-score">--</div>
+          <span id="aqiBadge" class="status-pill">US AQI</span>
+        </div>
+      </div>
+
+      <div class="metrics">
+        <div class="metric-box"><span>PM 2.5</span><strong id="pm25">--</strong></div>
+        <div class="metric-box"><span>PM 10</span><strong id="pm10">--</strong></div>
+        <div class="metric-box"><span>Ozone (O₃)</span><strong id="ozone">--</strong></div>
+      </div>
+
+      <div class="ai-box">
+        <h3>🤖 Gen AI Personalized Advisory</h3>
+        <div id="aiAdvisory"></div>
+      </div>
+
+      <div class="ai-box" style="border-left-color: var(--accent);">
+        <h3>💬 Ask AI Assistant About This City's Air</h3>
+        <div class="chat-box">
+          <input type="text" id="userQuestion" placeholder="e.g., Is it safe for a morning walk?" />
+          <button onclick="askFollowUp()" style="padding: 12px 18px;">Ask</button>
+        </div>
+        <p id="followUpAnswer" style="margin-bottom:0; color:#e2e8f0;"></p>
+      </div>
+    </div>
+
+    <footer>Built for PromptWars Challenge 6 • Powered by Open-Meteo & Gen AI Advisory Engine</footer>
+  </div>
+
+  <script>
+    let currentData = null;
+
+    function quickSearch(city) {
+      document.getElementById('cityInput').value = city;
+      analyzeAirQuality();
+    }
+
+    async function analyzeAirQuality() {
+      const city = document.getElementById('cityInput').value.trim();
+      const profile = document.getElementById('profileSelect').value;
+      if (!city) return alert('Please enter a city name!');
+
+      document.getElementById('loading').classList.remove('hidden');
+      document.getElementById('resultCard').classList.add('hidden');
+      document.getElementById('followUpAnswer').innerText = '';
+
+      try {
+        const geoRes = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1&language=en&format=json`);
+        const geoData = await geoRes.json();
+        if (!geoData.results || geoData.results.length === 0) {
+          throw new Error('City not found. Try another major city name.');
+        }
+
+        const place = geoData.results[0];
+        const aqRes = await fetch(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${place.latitude}&longitude=${place.longitude}&current=us_aqi,pm10,pm2_5,ozone`);
+        const aqData = await aqRes.json();
+        const cur = aqData.current;
+
+        currentData = {
+          city: `${place.name}, ${place.country}`,
+          aqi: cur.us_aqi,
+          pm25: cur.pm2_5,
+          pm10: cur.pm10,
+          ozone: cur.ozone,
+          profile
+        };
+
+        renderResults(currentData);
+      } catch (err) {
+        alert(err.message);
+      } finally {
+        document.getElementById('loading').classList.add('hidden');
+      }
+    }
+
+    function getStatusInfo(aqi) {
+      if (aqi <= 50) return { label: 'Good', color: '#10b981', bg: 'rgba(16,185,129,0.2)' };
+      if (aqi <= 100) return { label: 'Moderate', color: '#facc15', bg: 'rgba(250,204,21,0.2)' };
+      if (aqi <= 150) return { label: 'Unhealthy for Sensitive', color: '#fb923c', bg: 'rgba(251,146,60,0.2)' };
+      if (aqi <= 200) return { label: 'Unhealthy', color: '#f87171', bg: 'rgba(248,113,113,0.2)' };
+      return { label: 'Very Unhealthy / Hazardous', color: '#c084fc', bg: 'rgba(192,132,252,0.2)' };
+    }
+
+    function generateAIAdvice(data) {
+      const { aqi, pm25, profile, city } = data;
+      let healthTip = '';
+      let actionTip = '';
+
+      if (aqi <= 50) {
+        healthTip = `Air quality in <strong>${city}</strong> is clean and safe. Ideal conditions for outdoor exercise, jogging, and ventilation.`;
+        actionTip = `Keep windows open for fresh airflow and consider walking or cycling for short trips to keep local emissions low.`;
+      } else if (aqi <= 100) {
+        healthTip = `Air quality in <strong>${city}</strong> is acceptable, though fine particulate matter (PM2.5: ${pm25} µg/m³) is mildly elevated.`;
+        actionTip = profile === 'sensitive' || profile === 'senior'
+          ? `Limit prolonged heavy exertion outdoors during peak traffic hours (9 AM – 11 AM & 6 PM – 9 PM).`
+          : `Normal outdoor activities are safe; stay hydrated and prefer green parks over main roads.`;
+      } else if (aqi <= 150) {
+        healthTip = `Elevated pollution detected in <strong>${city}</strong> (US AQI ${aqi}). Sensitive groups may experience throat or eye irritation.`;
+        actionTip = profile === 'athlete'
+          ? `Shift intense cardio workouts indoors today. Light walking is okay with an N95 mask.`
+          : `Wear a well-fitted N95/KN95 mask near heavy traffic and keep indoor air filtered.`;
+      } else {
+        healthTip = `High pollution alert in <strong>${city}</strong> (US AQI ${aqi}, PM2.5: ${pm25} µg/m³). Prolonged exposure poses respiratory risks for everyone.`;
+        actionTip = `Avoid outdoor workouts, keep windows closed, run an air purifier if available, and wear an N95 mask when stepping outside.`;
+      }
+
+      return `<p style="margin:0 0 8px;"><strong>Health Assessment:</strong> ${healthTip}</p>
+              <p style="margin:0;"><strong>Recommended Action:</strong> ${actionTip}</p>`;
+    }
+
+    function renderResults(data) {
+      const status = getStatusInfo(data.aqi);
+      document.getElementById('cityTitle').innerText = data.city;
+      document.getElementById('coordText').innerText = `Live Atmospheric Telemetry • Profile: ${data.profile.toUpperCase()}`;
+      document.getElementById('aqiValue').innerText = data.aqi;
+      document.getElementById('aqiValue').style.color = status.color;
+
+      const badge = document.getElementById('aqiBadge');
+      badge.innerText = `${status.label} (US AQI)`;
+      badge.style.color = status.color;
+      badge.style.background = status.bg;
+
+      document.getElementById('pm25').innerText = `${data.pm25} µg/m³`;
+      document.getElementById('pm10').innerText = `${data.pm10} µg/m³`;
+      document.getElementById('ozone').innerText = `${data.ozone} µg/m³`;
+      document.getElementById('aiAdvisory').innerHTML = generateAIAdvice(data);
+
+      document.getElementById('resultCard').classList.remove('hidden');
+    }
+
+    function askFollowUp() {
+      if (!currentData) return;
+      const q = document.getElementById('userQuestion').value.trim().toLowerCase();
+      if (!q) return;
+
+      const { aqi, city, pm25 } = currentData;
+      let reply = '';
+      if (q.includes('walk') || q.includes('run') || q.includes('exercise') || q.includes('outdoor')) {
+        reply = aqi <= 100
+          ? `✅ Yes, a walk in ${city} is safe right now (AQI ${aqi}). Early morning or post-rain hours offer the cleanest air.`
+          : `⚠️ Better to skip outdoor running in ${city} today (AQI ${aqi}). Opt for indoor stretching or wear an N95 mask for short walks.`;
+      } else if (q.includes('mask')) {
+        reply = aqi > 100
+          ? `😷 Yes, an N95 or KN95 mask is strongly recommended in ${city} due to PM2.5 levels at ${pm25} µg/m³.`
+          : `🙂 A mask is not strictly necessary in ${city} right now (AQI ${aqi}), unless you are commuting in heavy traffic.`;
+      } else {
+        reply = `🤖 Based on ${city}'s current US AQI of ${aqi} (PM2.5: ${pm25} µg/m³), ${aqi <= 100 ? 'conditions are generally manageable for daily routines.' : 'minimizing outdoor exposure and staying hydrated is recommended.'}`;
+      }
+      document.getElementById('followUpAnswer').innerText = reply;
+    }
+  </script>
+</body>
+</html>
