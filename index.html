@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AeroSense AI — Urban Air Quality Assistant</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --accent: #38bdf8;
+      --accent-2: #34d399;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body {
+      margin: 0;
+      background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 20px;
+    }
+    .container { max-width: 720px; margin: 0 auto; }
+    header {
+      text-align: center;
+      padding: 24px 16px;
+      background: rgba(30, 41, 59, 0.7);
+      border-radius: 16px;
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      margin-bottom: 20px;
+    }
+    header h1 { margin: 0; font-size: 1.8rem; color: var(--accent); }
+    header p { margin: 8px 0 0; color: var(--muted); font-size: 0.95rem; }
+    .badge {
+      display: inline-block;
+      background: rgba(52, 211, 153, 0.15);
+      color: var(--accent-2);
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      margin-bottom: 10px;
+      border: 1px solid rgba(52, 211, 153, 0.3);
+    }
+    .card {
+      background: var(--card);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 18px;
+      border: 1px solid rgba(255,255,255,0.08);
+      box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+    }
+    .input-group { display: flex; flex-direction: column; gap: 12px; }
+    input, select, button {
+      padding: 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.15);
+      font-size: 1rem;
+    }
+    input, select { background: #0f172a; color: var(--text); }
+    button {
+      background: linear-gradient(90deg, #0284c7, #10b981);
+      color: white;
+      font-weight: 600;
+      border: none;
+      cursor: pointer;
+    }
+    button:hover { opacity: 0.95; }
+    .quick-cities { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .chip {
+      background: rgba(56, 189, 248, 0.12);
+      color: var(--accent);
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      border: 1px solid rgba(56, 189, 248, 0.25);
+    }
+    .aqi-hero {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+    .aqi-score { font-size: 3rem; font-weight: 800; line-height: 1; }
+    .status-pill {
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 18px;
+    }
+    .metric-box {
+      background: #0f172a;
+      padding: 12px;
+      border-radius: 12px;
+      text-align: center;
+    }
+    .metric-box span { display: block; color: var(--muted); font-size: 0.8rem; }
+    .metric-box strong { font-size: 1.15rem; color: var(--text); }
+    .ai-box {
+      background: rgba(15, 23, 42, 0.85);
+      border-left: 4px solid var(--accent-2);
+      padding: 16px;
+      border-radius: 10px;
+      margin-top: 14px;
+      line-height: 1.6;
+    }
+    .ai-box h3 { margin-top: 0; color: var(--accent-2); font-size: 1.05rem; }
+    .chat-box { margin-top: 14px; display: flex; gap: 8px; }
+    .chat-box input { flex: 1; }
+    .hidden { display: none; }
+    footer { text-align: center; color: var(--muted); font-size: 0.8rem; margin-top: 24px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="badge">✨ Gen AI Urban Sustainability Assistant</div>
+      <h1>AeroSense AI</h1>
+      <p>Real-Time Urban Air Quality Monitor & Personalized AI Health Advisor</p>
+    </header>
+
+    <div class="card">
+      <div class="input-group">
+        <input type="text" id="cityInput" placeholder="Enter city name (e.g., Delhi, Mumbai, Ahmedabad, Bangalore)..." />
+        <select id="profileSelect">
+          <option value
